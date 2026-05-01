@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigiWorker HK – Prototype</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #F0F2F7;
+  --white: #FFFFFF;
+  --surface: #FFFFFF;
+  --border: #E4E8F0;
+  --text: #0E1320;
+  --muted: #8A94A6;
+  --a: #00B896;       /* attendant teal */
+  --a-light: #E6FAF6;
+  --a-mid: rgba(0,184,150,0.15);
+  --m: #F05A28;       /* manager orange */
+  --m-light: #FEF0EB;
+  --m-mid: rgba(240,90,40,0.15);
+  --danger: #EF4444;
+  --warn: #F59E0B;
+  --info: #3B82F6;
+  --success: #10B981;
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 16px rgba(14,19,32,0.08);
+  --shadow-lg: 0 8px 40px rgba(14,19,32,0.14);
+}
+
+body {
+  background: var(--bg);
+  font-family: var(--font);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 40px;
+}
+
+/* ─── STAGE ─────────────────────────────── */
+.stage-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.phones-row {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.phone-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.phone-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 14px;
+  border-radius: 20px;
+}
+
+.phone-label.al { background: var(--a-light); color: var(--a); }
+.phone-label.ml { background: var(--m-light); color: var(--m); }
+
+/* ─── PHONE SHELL ────────────────────────── */
+.phone {
+  width: 375px;
+  height: 812px;
+  background: var(--bg);
+  border-radius: 44px;
+  box-shadow: 0 0 0 10px #1a1a2e, 0 0 0 12px #2a2a3e, var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Notch */
+.phone::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 120px; height: 30px;
+  background: #1a1a2e;
+  border-radius: 0 0 20px 20px;
+  z-index: 100;
+}
+
+/* Status bar */
+.status-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 24px 6px;
+  z-index: 99;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-time { font-size: 13px; font-weight: 700; }
+.status-icons { display: flex; gap: 5px; align-items: center; font-size: 11px; }
+
+/* Screen container */
+.screen-container {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+
+.screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: none;
+  flex-direction: column;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.screen::-webkit-scrollbar { display: none; }
+.screen.active { display: flex; }
+
+/* Animations */
+.screen.slide-in { animation: slideIn 0.28s cubic-bezier(0.4,0,0.2,1) forwards; }
+.screen.slide-out { animation: slideOut 0.28s cubic-bezier(0.4,0,0.2,1) forwards; }
+.screen.slide-back-in { animation: slideBackIn 0.28s cubic-bezier(0.4,0,0.2,1) forwards; }
+
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0.8; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOut { from { transform: translateX(0); } to { transform: translateX(-30%); opacity: 0; } }
+@keyframes slideBackIn { from { transform: translateX(-30%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ─── NAV BAR ─────────────────────────────── */
+.nav {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 80px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  z-index: 50;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 4px 0;
+  transition: opacity 0.15s;
+}
+
+.nav-item:active { opacity: 0.6; }
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-txt { font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 0.3px; }
+.nav-item.active .nav-txt { color: var(--a); }
+.nav-item.active-m .nav-txt { color: var(--m); }
+.nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--a); opacity: 0; }
+.nav-item.active .nav-dot { opacity: 1; }
+.nav-item.active-m .nav-dot { background: var(--m); opacity: 1; }
+
+/* ─── HEADER ──────────────────────────────── */
+.app-header {
+  padding: 52px 20px 16px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.header-greeting { font-size: 12px; color: var(--muted); font-weight: 500; }
+.header-name { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.avatar-a { background: var(--a-light); color: var(--a); }
+.avatar-m { background: var(--m-light); color: var(--m); }
+
+/* ─── CARDS ───────────────────────────────── */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.card-row { display: flex; gap: 10px; }
+
+/* ─── STAT CARD ───────────────────────────── */
+.stat-card {
+  flex: 1;
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  box-shadow: var(--shadow);
+}
+
+.stat-val { font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 2px; }
+.stat-label { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: 0.3px; }
+.stat-sub { font-size: 10px; font-weight: 600; margin-top: 4px; }
+
+/* ─── SECTION HEADER ──────────────────────── */
+.section-hdr {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-title { font-size: 14px; font-weight: 700; }
+.section-link { font-size: 11px; font-weight: 600; color: var(--a); cursor: pointer; }
+.section-link-m { color: var(--m); }
+
+/* ─── ROOM CARD ───────────────────────────── */
+.room-card {
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  padding: 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  border-left: 3px solid transparent;
+}
+
+.room-card:active { transform: scale(0.98); }
+.room-card.priority { border-left-color: var(--warn); }
+.room-card.vip { border-left-color: var(--a); }
+
+.room-num {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800;
+  flex-shrink: 0;
+}
+
+.room-num-a { background: var(--a-light); color: var(--a); }
+.room-num-m { background: var(--m-light); color: var(--m); }
+.room-num-warn { background: #FEF3C7; color: var(--warn); }
+.room-num-done { background: #ECFDF5; color: var(--success); }
+
+.room-info { flex: 1; min-width: 0; }
+.room-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.room-meta { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+.room-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+/* ─── BADGE ───────────────────────────────── */
+.badge {
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px; border-radius: 6px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge-co { background: #FEF3C7; color: #92400E; }
+.badge-so { background: var(--a-light); color: var(--a); }
+.badge-td { background: #EDE9FE; color: #6D28D9; }
+.badge-rush { background: #FEE2E2; color: #B91C1C; }
+.badge-vip { background: var(--a-light); color: var(--a); }
+.badge-dnd { background: #F3F4F6; color: var(--muted); }
+.badge-done { background: #ECFDF5; color: var(--success); }
+.badge-ip { background: #EFF6FF; color: var(--info); }
+.badge-oo { background: #FEF3C7; color: #92400E; }
+.badge-disc { background: #FEE2E2; color: var(--danger); }
+
+/* ─── CREDIT BAR ──────────────────────────── */
+.credit-bar-wrap { margin-bottom: 14px; }
+.credit-bar-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.credit-bar-label { font-size: 11px; font-weight: 600; color: var(--muted); }
+.credit-bar-val { font-size: 11px; font-weight: 700; }
+.credit-bar-track {
+  height: 6px; background: var(--border);
+  border-radius: 99px; overflow: hidden;
+}
+.credit-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--a), #00D4A8);
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+.credit-bar-fill-m { background: linear-gradient(90deg, var(--m), #FF9B6E); }
+
+/* ─── STATUS CHIPS ────────────────────────── */
+.status-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip {
+  font-size: 10px; font-weight: 700;
+  padding: 5px 10px; border-radius: 8px;
+  cursor: pointer; transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.chip:active { transform: scale(0.94); }
+
+/* ─── BOTTOM BUTTON ───────────────────────── */
+.btn-primary {
+  width: 100%; padding: 16px;
+  border: none; border-radius: 14px;
+  font-family: var(--font);
+  font-size: 15px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.2px;
+}
+
+.btn-primary:active { transform: scale(0.97); }
+.btn-a { background: var(--a); color: white; }
+.btn-m { background: var(--m); color: white; }
+.btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+.btn-danger { background: var(--danger); color: white; }
+
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn-primary { flex: 1; padding: 14px 10px; font-size: 13px; }
+
+/* ─── PILL TABS ───────────────────────────── */
+.pill-tabs {
+  display: flex; gap: 4px;
+  background: var(--bg);
+  padding: 4px; border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.pill {
+  flex: 1; padding: 8px 4px;
+  text-align: center;
+  font-size: 11px; font-weight: 700;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+
+.pill.active-a { background: var(--white); color: var(--a); box-shadow: var(--shadow); }
+.pill.active-m { background: var(--white); color: var(--m); box-shadow: var(--shadow); }
+
+/* ─── ROOM FLOOR GRID ─────────────────────── */
+.floor-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.floor-room {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+  gap: 1px;
+}
+
+.floor-room:active { transform: scale(0.9); }
+.floor-room .rn { font-size: 11px; font-weight: 800; }
+.fr-cl { background: #DCFCE7; color: #166534; }
+.fr-di { background: #FEE2E2; color: #991B1B; }
+.fr-ip { background: #DBEAFE; color: #1E40AF; }
+.fr-oo { background: #FEF3C7; color: #92400E; }
+.fr-in { background: #EDE9FE; color: #5B21B6; }
+.fr-pu { background: #F0FDFB; color: #0D9488; }
+
+/* ─── CHECKLIST ───────────────────────────── */
+.check-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.check-item:last-child { border-bottom: none; }
+.check-box {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.2s; font-size: 12px;
+}
+
+.check-box.checked-a { background: var(--a); border-color: var(--a); }
+.check-box.checked-m { background: var(--m); border-color: var(--m); }
+.check-text { font-size: 13px; font-weight: 500; }
+.check-text.done { text-decoration: line-through; color: var(--muted); }
+
+/* ─── ALERT BANNER ────────────────────────── */
+.alert-banner {
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+
+.alert-icon { font-size: 18px; flex-shrink: 0; }
+.alert-text { font-size: 11px; font-weight: 600; line-height: 1.4; }
+.alert-banner.warn { background: #FEF3C7; }
+.alert-banner.danger { background: #FEE2E2; }
+.alert-banner.info { background: #DBEAFE; }
+.alert-banner.success { background: #DCFCE7; }
+
+/* ─── INPUT ───────────────────────────────── */
+.input-group { margin-bottom: 14px; }
+.input-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
+.input-field {
+  width: 100%; padding: 12px 14px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 10px; font-family: var(--font);
+  font-size: 14px; color: var(--text);
+  outline: none; transition: border 0.2s;
+}
+.input-field:focus { border-color: var(--a); }
+
+/* ─── NOTIFICATION DOT ────────────────────── */
+.notif-dot {
+  position: absolute; top: -2px; right: -2px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--danger); border: 1.5px solid white;
+}
+
+/* ─── SCROLLABLE CONTENT ─────────────────── */
+.screen-content {
+  flex: 1;
+  padding: 0 16px 96px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.screen-content::-webkit-scrollbar { display: none; }
+
+/* ─── MODAL OVERLAY ───────────────────────── */
+.modal-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(14,19,32,0.5);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-overlay.open { display: flex; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-sheet {
+  width: 100%;
+  background: var(--white);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 20px 40px;
+  animation: sheetUp 0.3s cubic-bezier(0.4,0,0.2,1);
+  max-height: 85%;
+  overflow-y: auto;
+}
+
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.modal-handle {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--border); margin: 10px auto 18px;
+}
+
+.modal-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+.modal-sub { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 18px; }
+
+/* ─── PROGRESS RING ───────────────────────── */
+.progress-ring-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.progress-ring { transform: rotate(-90deg); }
+.progress-ring-bg { fill: none; stroke: var(--border); stroke-width: 4; }
+.progress-ring-fill-a { fill: none; stroke: var(--a); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.8s; }
+.progress-ring-fill-m { fill: none; stroke: var(--m); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.8s; }
+.ring-label { position: absolute; text-align: center; }
+.ring-val { font-size: 18px; font-weight: 800; display: block; line-height: 1; }
+.ring-sub { font-size: 9px; color: var(--muted); font-weight: 600; }
+
+/* ─── DIVIDER ─────────────────────────────── */
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+/* ─── SPACER ──────────────────────────────── */
+.sp8 { height: 8px; }
+.sp12 { height: 12px; }
+.sp16 { height: 16px; }
+
+/* ─── ROLE SWITCHER ───────────────────────── */
+.role-switcher {
+  display: flex; gap: 8px;
+  background: var(--white);
+  padding: 6px; border-radius: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+
+.role-btn {
+  flex: 1; padding: 10px 8px;
+  border: none; border-radius: 10px;
+  font-family: var(--font);
+  font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  background: transparent; color: var(--muted);
+}
+
+.role-btn.active-a { background: var(--a); color: white; }
+.role-btn.active-m { background: var(--m); color: white; }
+
+/* ─── ATTENDANT FLOW PAGES ─────────────────── */
+
+/* Login */
+#a-login {
+  background: linear-gradient(160deg, #00B896 0%, #007A62 100%);
+}
+
+.login-content {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 60px 28px 40px;
+  text-align: center;
+}
+
+.login-logo {
+  width: 72px; height: 72px; border-radius: 20px;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; margin-bottom: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.login-title { font-size: 26px; font-weight: 800; color: white; margin-bottom: 6px; letter-spacing: -0.5px; }
+.login-sub { font-size: 13px; color: rgba(255,255,255,0.7); margin-bottom: 40px; }
+
+.login-card {
+  background: white; border-radius: 20px;
+  padding: 24px 20px; width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+.pin-dots { display: flex; gap: 12px; justify-content: center; margin: 16px 0; }
+.pin-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--border); background: white;
+  transition: all 0.2s;
+}
+.pin-dot.filled { background: var(--a); border-color: var(--a); }
+
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.numpad-btn {
+  padding: 14px; border: none; border-radius: 12px;
+  background: var(--bg); font-family: var(--font);
+  font-size: 18px; font-weight: 700; cursor: pointer;
+  transition: all 0.15s; color: var(--text);
+}
+.numpad-btn:active { background: var(--border); transform: scale(0.95); }
+.numpad-btn.del { font-size: 14px; color: var(--muted); }
+.numpad-btn.go { background: var(--a); color: white; }
+
+/* Work in Progress tag */
+.wip-tag {
+  font-family: var(--mono);
+  font-size: 9px; letter-spacing: 1px;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 0;
+}
+
+/* ─── BACK BTN ────────────────────────────── */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 600; color: var(--a);
+  cursor: pointer; padding: 4px 0;
+}
+
+.back-btn-m { color: var(--m); }
+
+/* ─── SCORE ───────────────────────────────── */
+.score-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.score-label { font-size: 13px; font-weight: 500; }
+.score-stars { display: flex; gap: 2px; }
+.star { font-size: 16px; cursor: pointer; }
+
+</style>
+</head>
+<body>
+
+<p class="stage-label">DigiWorker HK — Interactive Prototype · Mobile</p>
+
+<div class="phones-row">
+
+  <!-- ════════════════════════════════════════
+       PHONE 1 — ATTENDANT
+  ════════════════════════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="phone-label al">👷 Attendant</div>
+    <div class="phone" id="phone-a">
+      <div class="status-bar" style="color:white;">
+        <span class="status-time">9:41</span>
+        <span class="status-icons">●●● 5G 🔋</span>
+      </div>
+
+      <div class="screen-container" id="screens-a">
+
+        <!-- ── LOGIN ─────────────────────────── -->
+        <div class="screen active" id="a-login" style="background:linear-gradient(160deg,#00B896,#007A62);">
+          <div class="login-content">
+            <div class="login-logo">🏨</div>
+            <div class="login-title">DigiWorker HK</div>
+            <div class="login-sub">Housekeeping · Attendant</div>
+            <div class="login-card">
+              <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px;text-align:center;">Nhập mã PIN</div>
+              <div class="pin-dots">
+                <div class="pin-dot" id="pd1"></div>
+                <div class="pin-dot" id="pd2"></div>
+                <div class="pin-dot" id="pd3"></div>
+                <div class="pin-dot" id="pd4"></div>
+              </div>
+              <div class="numpad">
+                <button class="numpad-btn" onclick="pinPress('a',1)">1</button>
+                <button class="numpad-btn" onclick="pinPress('a',2)">2</button>
+                <button class="numpad-btn" onclick="pinPress('a',3)">3</button>
+                <button class="numpad-btn" onclick="pinPress('a',4)">4</button>
+                <button class="numpad-btn" onclick="pinPress('a',5)">5</button>
+                <button class="numpad-btn" onclick="pinPress('a',6)">6</button>
+                <button class="numpad-btn" onclick="pinPress('a',7)">7</button>
+                <button class="numpad-btn" onclick="pinPress('a',8)">8</button>
+                <button class="numpad-btn" onclick="pinPress('a',9)">9</button>
+                <button class="numpad-btn del" onclick="pinDel('a')">⌫</button>
+                <button class="numpad-btn" onclick="pinPress('a',0)">0</button>
+                <button class="numpad-btn go" onclick="doLogin('a')">→</button>
+              </div>
+              <div class="wip-tag">Thử: nhấn → để đăng nhập</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── HOME ──────────────────────────── -->
+        <div class="screen" id="a-home">
+          <div class="app-header" style="background:white;">
+            <div class="header-top">
+              <div>
+                <div class="header-greeting">Ca sáng · Tầng 3–5</div>
+                <div class="header-name">Nguyễn Thị Lan 👋</div>
+              </div>
+              <div class="avatar avatar-a">NL</div>
+            </div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <!-- Credits progress -->
+            <div class="card" style="margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <div class="progress-ring-wrap">
+                  <svg class="progress-ring" width="64" height="64" viewBox="0 0 64 64">
+                    <circle class="progress-ring-bg" cx="32" cy="32" r="26"/>
+                    <circle class="progress-ring-fill-a" cx="32" cy="32" r="26" stroke-dasharray="163" stroke-dashoffset="57"/>
+                  </svg>
+                  <div class="ring-label"><span class="ring-val" style="color:var(--a)">65%</span><span class="ring-sub">xong</span></div>
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Credits hôm nay</div>
+                  <div class="credit-bar-wrap" style="margin-bottom:8px;">
+                    <div class="credit-bar-top"><span class="credit-bar-label">HOÀN THÀNH</span><span class="credit-bar-val" style="color:var(--a)">14 / 22 pts</span></div>
+                    <div class="credit-bar-track"><div class="credit-bar-fill" style="width:63%"></div></div>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <div style="font-size:10px;background:var(--a-light);color:var(--a);padding:3px 8px;border-radius:6px;font-weight:700;">5 xong ✓</div>
+                    <div style="font-size:10px;background:#FEF3C7;color:#92400E;padding:3px 8px;border-radius:6px;font-weight:700;">3 còn lại</div>
+                    <div style="font-size:10px;background:#F3F4F6;color:var(--muted);padding:3px 8px;border-radius:6px;font-weight:700;">1 DND</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alert Queue -->
+            <div class="alert-banner warn" style="margin-bottom:8px;">
+              <span class="alert-icon">⏱️</span>
+              <div class="alert-text"><strong>Phòng 302 — Queue!</strong> Khách đang chờ check-in tại sảnh. Ưu tiên làm trước.</div>
+            </div>
+
+            <!-- Task list -->
+            <div class="section-hdr">
+              <div class="section-title">Task Sheet hôm nay</div>
+              <div class="section-link">Xem tất cả</div>
+            </div>
+
+            <div class="room-card priority" onclick="goScreen('a','a-room-detail')">
+              <div class="room-num room-num-warn">302</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 302 · Deluxe</div>
+                <div class="room-meta">Checkout · 3 credits · Tầng 3</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-rush">⚡ Rush</div>
+                <div class="badge badge-co">C/O</div>
+              </div>
+            </div>
+
+            <div class="room-card vip" onclick="goScreen('a','a-room-detail')">
+              <div class="room-num room-num-a">305</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 305 · Suite</div>
+                <div class="room-meta">Stayover · 2 credits · VIP</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-vip">💎 VIP</div>
+                <div class="badge badge-so">S/O</div>
+              </div>
+            </div>
+
+            <div class="room-card" onclick="goScreen('a','a-room-detail')">
+              <div class="room-num room-num-a">308</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 308 · Standard</div>
+                <div class="room-meta">Stayover · 2 credits</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-so">S/O</div>
+              </div>
+            </div>
+
+            <div class="room-card" style="opacity:0.5;">
+              <div class="room-num room-num-a" style="background:#F3F4F6;color:var(--muted)">310</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 310 · Standard</div>
+                <div class="room-meta">DND · Không cần làm</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-dnd">🔕 DND</div>
+              </div>
+            </div>
+
+            <div class="room-card" onclick="goScreen('a','a-room-done')">
+              <div class="room-num room-num-done">401</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 401 · Deluxe</div>
+                <div class="room-meta">Checkout · Đã hoàn thành</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-done">✓ Done</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nav -->
+          <div class="nav">
+            <div class="nav-item active" onclick="goScreen('a','a-home')">
+              <div class="nav-icon">📋</div>
+              <div class="nav-txt">Tasks</div>
+              <div class="nav-dot"></div>
+            </div>
+            <div class="nav-item" onclick="goScreen('a','a-report-defect')">
+              <div style="position:relative;display:inline-block;">
+                <div class="nav-icon">📸</div>
+                <div class="notif-dot"></div>
+              </div>
+              <div class="nav-txt">Báo cáo</div>
+              <div class="nav-dot"></div>
+            </div>
+            <div class="nav-item" onclick="goScreen('a','a-lost-found')">
+              <div class="nav-icon">🔍</div>
+              <div class="nav-txt">L&F</div>
+              <div class="nav-dot"></div>
+            </div>
+            <div class="nav-item" onclick="goScreen('a','a-profile')">
+              <div class="nav-icon">👤</div>
+              <div class="nav-txt">Tôi</div>
+              <div class="nav-dot"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── ROOM DETAIL ─────────────────── -->
+        <div class="screen" id="a-room-detail">
+          <div class="app-header">
+            <div class="back-btn" onclick="goBack('a','a-home')">← Quay lại</div>
+            <div class="header-name" style="margin-top:4px;">Phòng 302 · Deluxe</div>
+            <div class="header-greeting">Checkout · 3 credits · Tầng 3</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="alert-banner warn">
+              <span class="alert-icon">⚡</span>
+              <div class="alert-text"><strong>RUSH — Khách đang chờ!</strong> FO đã ghi nhận khách chờ tại sảnh lúc 9:15.</div>
+            </div>
+            <div class="sp8"></div>
+            <div class="card" style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div style="font-size:13px;font-weight:700;">Thông tin đặt phòng</div>
+                <div class="badge badge-co">Checkout</div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><div style="font-size:10px;color:var(--muted);font-weight:600;">KHÁCH</div><div style="font-size:13px;font-weight:600;">Trần Văn A</div></div>
+                <div><div style="font-size:10px;color:var(--muted);font-weight:600;">CHECK-OUT</div><div style="font-size:13px;font-weight:600;">09:00 hôm nay</div></div>
+                <div><div style="font-size:10px;color:var(--muted);font-weight:600;">GHI CHÚ</div><div style="font-size:13px;font-weight:600;">Extra towel x2</div></div>
+                <div><div style="font-size:10px;color:var(--muted);font-weight:600;">CREDITS</div><div style="font-size:13px;font-weight:600;color:var(--a)">3 pts</div></div>
+              </div>
+            </div>
+
+            <!-- Checklist -->
+            <div class="card" style="margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:2px;">Checklist làm phòng</div>
+              <div style="font-size:10px;color:var(--muted);margin-bottom:12px;">Tap để đánh dấu hoàn thành</div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box checked-a">✓</div>
+                <div class="check-text done">Dọn giường, thay ga trải</div>
+              </div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box checked-a">✓</div>
+                <div class="check-text done">Vệ sinh phòng tắm</div>
+              </div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box"></div>
+                <div class="check-text">Thay khăn tắm, khăn mặt</div>
+              </div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box"></div>
+                <div class="check-text">Bổ sung amenities</div>
+              </div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box"></div>
+                <div class="check-text">Hút bụi thảm</div>
+              </div>
+              <div class="check-item" onclick="toggleCheck(this,'a')">
+                <div class="check-box"></div>
+                <div class="check-text">Lau kính, gương</div>
+              </div>
+            </div>
+
+            <!-- Quick actions -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+              <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="goScreen('a','a-report-defect')">
+                <div style="font-size:22px;margin-bottom:4px;">📸</div>
+                <div style="font-size:11px;font-weight:700;">Báo sự cố</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="openModal('modal-dnd-a')">
+                <div style="font-size:22px;margin-bottom:4px;">🔕</div>
+                <div style="font-size:11px;font-weight:700;">Set DND</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="openModal('modal-disc-a')">
+                <div style="font-size:22px;margin-bottom:4px;">⚠️</div>
+                <div style="font-size:11px;font-weight:700;">Discrepancy</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="goScreen('a','a-supplies')">
+                <div style="font-size:22px;margin-bottom:4px;">🛒</div>
+                <div style="font-size:11px;font-weight:700;">Vật tư</div>
+              </div>
+            </div>
+
+            <button class="btn-primary btn-a" onclick="goScreen('a','a-mark-done')">Hoàn thành phòng →</button>
+          </div>
+        </div>
+
+        <!-- ── MARK DONE ───────────────────── -->
+        <div class="screen" id="a-mark-done">
+          <div class="app-header">
+            <div class="back-btn" onclick="goBack('a','a-room-detail')">← Quay lại</div>
+            <div class="header-name" style="margin-top:4px;">Cập nhật trạng thái</div>
+            <div class="header-greeting">Phòng 302</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp16"></div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Chọn trạng thái phòng</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px;">
+              <div class="card" style="text-align:center;cursor:pointer;border:2px solid var(--a);" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--a);">CL</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Clean</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--info);">IP</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Inspected</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--a);opacity:0.7;">PU</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Pickup</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--danger);">DI</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Dirty</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--warn);">OO</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Out Order</div>
+              </div>
+              <div class="card" style="text-align:center;cursor:pointer;" onclick="selectStatus(this)">
+                <div style="font-size:10px;font-weight:800;color:var(--shared,#8B5CF6);">OS</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:2px;">Out Svc</div>
+              </div>
+            </div>
+            <div class="input-group">
+              <div class="input-label">Ghi chú (tuỳ chọn)</div>
+              <textarea class="input-field" rows="3" placeholder="Ví dụ: Bóng đèn phòng tắm hỏng, đã báo kỹ thuật..." style="resize:none;"></textarea>
+            </div>
+            <button class="btn-primary btn-a" onclick="goScreen('a','a-home')">Xác nhận & Lưu ✓</button>
+          </div>
+        </div>
+
+        <!-- ── REPORT DEFECT ────────────────── -->
+        <div class="screen" id="a-report-defect">
+          <div class="app-header">
+            <div class="back-btn" onclick="goBack('a','a-home')">← Quay lại</div>
+            <div class="header-name" style="margin-top:4px;">Báo cáo sự cố</div>
+            <div class="header-greeting">Track-It Work Order</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="input-group">
+              <div class="input-label">Phòng</div>
+              <input class="input-field" value="302 – Deluxe" readonly>
+            </div>
+            <div class="input-group">
+              <div class="input-label">Loại sự cố</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="card" style="text-align:center;cursor:pointer;border:2px solid var(--m);padding:12px;" onclick="selectDefect(this)">
+                  <div style="font-size:20px;">💡</div><div style="font-size:11px;font-weight:700;margin-top:4px;">Điện</div>
+                </div>
+                <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="selectDefect(this)">
+                  <div style="font-size:20px;">🚿</div><div style="font-size:11px;font-weight:700;margin-top:4px;">Nước / Ống</div>
+                </div>
+                <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="selectDefect(this)">
+                  <div style="font-size:20px;">🛋️</div><div style="font-size:11px;font-weight:700;margin-top:4px;">Nội thất</div>
+                </div>
+                <div class="card" style="text-align:center;cursor:pointer;padding:12px;" onclick="selectDefect(this)">
+                  <div style="font-size:20px;">❓</div><div style="font-size:11px;font-weight:700;margin-top:4px;">Khác</div>
+                </div>
+              </div>
+            </div>
+            <div class="input-group">
+              <div class="input-label">Mô tả chi tiết</div>
+              <textarea class="input-field" rows="3" placeholder="Ví dụ: Bóng đèn đầu giường bị cháy..." style="resize:none;"></textarea>
+            </div>
+            <!-- Photo upload mockup -->
+            <div style="border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;cursor:pointer;">
+              <div style="font-size:28px;margin-bottom:6px;">📷</div>
+              <div style="font-size:12px;font-weight:600;color:var(--muted);">Chụp ảnh hoặc chọn từ thư viện</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+              <input type="checkbox" id="set-oo" style="width:16px;height:16px;accent-color:var(--m);">
+              <label for="set-oo" style="font-size:13px;font-weight:600;cursor:pointer;">Set phòng OO/OS (nghiêm trọng)</label>
+            </div>
+            <button class="btn-primary btn-m" onclick="goScreen('a','a-home')">Gửi báo cáo → Tạo Track-It</button>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('a','a-home')"><div class="nav-icon">📋</div><div class="nav-txt">Tasks</div><div class="nav-dot"></div></div>
+            <div class="nav-item active"><div class="nav-icon">📸</div><div class="nav-txt">Báo cáo</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-lost-found')"><div class="nav-icon">🔍</div><div class="nav-txt">L&F</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-profile')"><div class="nav-icon">👤</div><div class="nav-txt">Tôi</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- ── SUPPLIES ─────────────────────── -->
+        <div class="screen" id="a-supplies">
+          <div class="app-header">
+            <div class="back-btn" onclick="goBack('a','a-room-detail')">← Quay lại</div>
+            <div class="header-name" style="margin-top:4px;">Yêu cầu vật tư</div>
+            <div class="header-greeting">Phòng 302</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Chọn vật tư cần bổ sung</div>
+            <div id="supplies-list">
+              <div class="room-card" onclick="toggleSupply(this)">
+                <div style="font-size:22px;">🛁</div>
+                <div class="room-info"><div class="room-name">Khăn tắm</div><div class="room-meta">Bath towel</div></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button onclick="event.stopPropagation();changeQty(this,-1)" style="width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:white;font-size:14px;cursor:pointer;">-</button>
+                  <span style="font-size:14px;font-weight:700;min-width:16px;text-align:center;" class="qty">2</span>
+                  <button onclick="event.stopPropagation();changeQty(this,1)" style="width:24px;height:24px;border-radius:6px;border:none;background:var(--a);color:white;font-size:14px;cursor:pointer;">+</button>
+                </div>
+              </div>
+              <div class="room-card" onclick="toggleSupply(this)">
+                <div style="font-size:22px;">🧴</div>
+                <div class="room-info"><div class="room-name">Amenities set</div><div class="room-meta">Dầu gội, sữa tắm, kem đánh răng</div></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button onclick="event.stopPropagation();changeQty(this,-1)" style="width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:white;font-size:14px;cursor:pointer;">-</button>
+                  <span style="font-size:14px;font-weight:700;min-width:16px;text-align:center;" class="qty">1</span>
+                  <button onclick="event.stopPropagation();changeQty(this,1)" style="width:24px;height:24px;border-radius:6px;border:none;background:var(--a);color:white;font-size:14px;cursor:pointer;">+</button>
+                </div>
+              </div>
+              <div class="room-card" onclick="toggleSupply(this)">
+                <div style="font-size:22px;">🛏️</div>
+                <div class="room-info"><div class="room-name">Ga trải giường</div><div class="room-meta">Bed sheet + pillow case</div></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button onclick="event.stopPropagation();changeQty(this,-1)" style="width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:white;font-size:14px;cursor:pointer;">-</button>
+                  <span style="font-size:14px;font-weight:700;min-width:16px;text-align:center;" class="qty">1</span>
+                  <button onclick="event.stopPropagation();changeQty(this,1)" style="width:24px;height:24px;border-radius:6px;border:none;background:var(--a);color:white;font-size:14px;cursor:pointer;">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="sp12"></div>
+            <button class="btn-primary btn-a" onclick="goBack('a','a-room-detail')">Gửi yêu cầu ✓</button>
+          </div>
+        </div>
+
+        <!-- ── LOST & FOUND ─────────────────── -->
+        <div class="screen" id="a-lost-found">
+          <div class="app-header">
+            <div class="header-name">Lost & Found</div>
+            <div class="header-greeting">Đồ thất lạc của khách</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <button class="btn-primary btn-a" style="margin-bottom:14px;" onclick="openModal('modal-lf-a')">+ Đăng ký đồ mới tìm thấy</button>
+            <div class="section-hdr"><div class="section-title">Gần đây</div></div>
+            <div class="room-card">
+              <div style="font-size:28px;">👜</div>
+              <div class="room-info">
+                <div class="room-name">Ví da màu nâu</div>
+                <div class="room-meta">Phòng 401 · Hôm nay 08:30</div>
+              </div>
+              <div class="badge badge-ip">Chờ xử lý</div>
+            </div>
+            <div class="room-card">
+              <div style="font-size:28px;">📱</div>
+              <div class="room-info">
+                <div class="room-name">Điện thoại iPhone</div>
+                <div class="room-meta">Phòng 215 · Hôm qua 14:20</div>
+              </div>
+              <div class="badge badge-done">Đã trả</div>
+            </div>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('a','a-home')"><div class="nav-icon">📋</div><div class="nav-txt">Tasks</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-report-defect')"><div class="nav-icon">📸</div><div class="nav-txt">Báo cáo</div><div class="nav-dot"></div></div>
+            <div class="nav-item active"><div class="nav-icon">🔍</div><div class="nav-txt">L&F</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-profile')"><div class="nav-icon">👤</div><div class="nav-txt">Tôi</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- ── ROOM DONE ───────────────────── -->
+        <div class="screen" id="a-room-done">
+          <div class="app-header">
+            <div class="back-btn" onclick="goBack('a','a-home')">← Quay lại</div>
+            <div class="header-name" style="margin-top:4px;">Phòng 401 · Deluxe</div>
+            <div class="header-greeting" style="color:var(--success);">✓ Đã hoàn thành</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp16"></div>
+            <div style="text-align:center;padding:30px 0;">
+              <div style="font-size:56px;margin-bottom:12px;">✅</div>
+              <div style="font-size:18px;font-weight:800;color:var(--success);">Phòng sạch!</div>
+              <div style="font-size:13px;color:var(--muted);margin-top:6px;">Hoàn thành lúc 10:42 · 28 phút</div>
+              <div style="margin-top:16px;background:var(--a-light);border-radius:12px;padding:12px 20px;display:inline-block;">
+                <div style="font-size:22px;font-weight:800;color:var(--a);">+3 credits</div>
+                <div style="font-size:11px;color:var(--muted);">Checkout room</div>
+              </div>
+            </div>
+            <div class="alert-banner info">
+              <span class="alert-icon">🔎</span>
+              <div class="alert-text">Supervisor sẽ inspect phòng này. Khi approved, phòng sẽ sang trạng thái Inspected.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── PROFILE ─────────────────────── -->
+        <div class="screen" id="a-profile">
+          <div class="app-header">
+            <div class="header-name">Tôi</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="card" style="text-align:center;margin-bottom:14px;">
+              <div style="width:64px;height:64px;border-radius:50%;background:var(--a-light);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--a);margin:0 auto 10px;">NL</div>
+              <div style="font-size:16px;font-weight:800;">Nguyễn Thị Lan</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Room Attendant · Ca sáng · Tầng 3–5</div>
+              <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+                <div style="background:var(--a-light);color:var(--a);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;">Active ●</div>
+                <div style="background:#F3F4F6;color:var(--muted);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;" onclick="openModal('modal-break-a')">Nghỉ giải lao</div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:13px;font-weight:700;margin-bottom:12px;">Thống kê hôm nay</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+                <div><div style="font-size:22px;font-weight:800;color:var(--a);">5</div><div style="font-size:10px;color:var(--muted);">Phòng xong</div></div>
+                <div><div style="font-size:22px;font-weight:800;color:var(--warn);">3</div><div style="font-size:10px;color:var(--muted);">Còn lại</div></div>
+                <div><div style="font-size:22px;font-weight:800;">14</div><div style="font-size:10px;color:var(--muted);">Credits</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('a','a-home')"><div class="nav-icon">📋</div><div class="nav-txt">Tasks</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-report-defect')"><div class="nav-icon">📸</div><div class="nav-txt">Báo cáo</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('a','a-lost-found')"><div class="nav-icon">🔍</div><div class="nav-txt">L&F</div><div class="nav-dot"></div></div>
+            <div class="nav-item active"><div class="nav-icon">👤</div><div class="nav-txt">Tôi</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+      </div><!-- /screens-a -->
+
+      <!-- Modals for phone A -->
+      <div class="modal-overlay" id="modal-dnd-a" onclick="closeModal('modal-dnd-a')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">🔕 Set DND</div>
+          <div class="modal-sub">Phòng 302 sẽ bị skip — không tính vào credit hôm nay</div>
+          <div class="btn-row">
+            <button class="btn-primary btn-outline" onclick="closeModal('modal-dnd-a')">Huỷ</button>
+            <button class="btn-primary btn-a" onclick="closeModal('modal-dnd-a');goScreen('a','a-home')">Xác nhận DND</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-disc-a" onclick="closeModal('modal-disc-a')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">⚠️ Báo Discrepancy</div>
+          <div class="modal-sub">Chọn loại sai lệch bạn phát hiện</div>
+          <div class="room-card" style="margin-bottom:8px;border:1.5px solid var(--warn);" onclick="closeModal('modal-disc-a')">
+            <div style="font-size:24px;">🛏️</div>
+            <div class="room-info"><div class="room-name">Sleep</div><div class="room-meta">FO báo Vacant nhưng có người trong phòng</div></div>
+          </div>
+          <div class="room-card" style="border:1.5px solid var(--info);" onclick="closeModal('modal-disc-a')">
+            <div style="font-size:24px;">🚶</div>
+            <div class="room-info"><div class="room-name">Skip</div><div class="room-meta">FO báo Occupied nhưng phòng trống</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-lf-a" onclick="closeModal('modal-lf-a')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">🔍 Đăng ký Lost & Found</div>
+          <div class="modal-sub">Phòng tìm thấy</div>
+          <div class="input-group"><div class="input-label">Phòng</div><input class="input-field" placeholder="Số phòng..."></div>
+          <div class="input-group"><div class="input-label">Mô tả đồ vật</div><input class="input-field" placeholder="Ví dụ: Ví da màu nâu..."></div>
+          <div style="border:2px dashed var(--border);border-radius:12px;padding:16px;text-align:center;margin-bottom:16px;cursor:pointer;">
+            <div style="font-size:24px;">📷</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Chụp ảnh đồ vật</div>
+          </div>
+          <button class="btn-primary btn-a" onclick="closeModal('modal-lf-a')">Lưu & thông báo FO ✓</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-break-a" onclick="closeModal('modal-break-a')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">☕ Nghỉ giải lao</div>
+          <div class="modal-sub">Supervisor sẽ thấy bạn đang nghỉ</div>
+          <div class="btn-row">
+            <button class="btn-primary btn-outline" onclick="closeModal('modal-break-a')">Huỷ</button>
+            <button class="btn-primary btn-a" onclick="closeModal('modal-break-a')">Bắt đầu nghỉ</button>
+          </div>
+          <div class="sp8"></div>
+          <button class="btn-primary" style="background:#FEE2E2;color:var(--danger);" onclick="closeModal('modal-break-a')">🆘 Cần hỗ trợ ngay</button>
+        </div>
+      </div>
+
+    </div><!-- /phone A -->
+  </div>
+
+  <!-- ════════════════════════════════════════
+       PHONE 2 — SUPERVISOR/MANAGER
+  ════════════════════════════════════════════ -->
+  <div class="phone-wrap">
+    <div class="phone-label ml">🧑‍💼 Supervisor</div>
+    <div class="phone" id="phone-m">
+      <div class="status-bar" style="color:#0E1320;">
+        <span class="status-time">9:41</span>
+        <span class="status-icons">●●● 5G 🔋</span>
+      </div>
+
+      <div class="screen-container" id="screens-m">
+
+        <!-- ── M LOGIN ─────────────────────── -->
+        <div class="screen active" id="m-login" style="background:linear-gradient(160deg,#F05A28,#C23D14);">
+          <div class="login-content">
+            <div class="login-logo">🏨</div>
+            <div class="login-title">DigiWorker HK</div>
+            <div class="login-sub">Housekeeping · Supervisor</div>
+            <div class="login-card">
+              <div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px;text-align:center;">Nhập mã PIN</div>
+              <div class="pin-dots">
+                <div class="pin-dot" id="mpd1"></div>
+                <div class="pin-dot" id="mpd2"></div>
+                <div class="pin-dot" id="mpd3"></div>
+                <div class="pin-dot" id="mpd4"></div>
+              </div>
+              <div class="numpad">
+                <button class="numpad-btn" onclick="pinPress('m',1)">1</button>
+                <button class="numpad-btn" onclick="pinPress('m',2)">2</button>
+                <button class="numpad-btn" onclick="pinPress('m',3)">3</button>
+                <button class="numpad-btn" onclick="pinPress('m',4)">4</button>
+                <button class="numpad-btn" onclick="pinPress('m',5)">5</button>
+                <button class="numpad-btn" onclick="pinPress('m',6)">6</button>
+                <button class="numpad-btn" onclick="pinPress('m',7)">7</button>
+                <button class="numpad-btn" onclick="pinPress('m',8)">8</button>
+                <button class="numpad-btn" onclick="pinPress('m',9)">9</button>
+                <button class="numpad-btn del" onclick="pinDel('m')">⌫</button>
+                <button class="numpad-btn" onclick="pinPress('m',0)">0</button>
+                <button class="numpad-btn" style="background:var(--m);color:white;" onclick="doLogin('m')">→</button>
+              </div>
+              <div class="wip-tag">Thử: nhấn → để đăng nhập</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── M DASHBOARD ─────────────────── -->
+        <div class="screen" id="m-home">
+          <div class="app-header" style="background:white;">
+            <div class="header-top">
+              <div>
+                <div class="header-greeting">Ca sáng · Khách sạn ABC</div>
+                <div class="header-name">Trần Thị Hương 📊</div>
+              </div>
+              <div class="avatar avatar-m">TH</div>
+            </div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+
+            <!-- Alerts -->
+            <div class="alert-banner danger" style="cursor:pointer;" onclick="goScreen('m','m-queue')">
+              <span class="alert-icon">🔄</span>
+              <div class="alert-text"><strong>3 Queue Rooms</strong> — Khách đang chờ. Tap để xem.</div>
+            </div>
+            <div class="alert-banner warn" style="cursor:pointer;margin-top:6px;" onclick="goScreen('m','m-discrepancy')">
+              <span class="alert-icon">⚠️</span>
+              <div class="alert-text"><strong>1 Discrepancy</strong> — Phòng 412 cần xác nhận FO vs HK.</div>
+            </div>
+
+            <div class="sp12"></div>
+
+            <!-- Status stats -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+              <div class="stat-card"><div class="stat-val" style="color:var(--success);">18</div><div class="stat-label">CLEAN</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--danger);">12</div><div class="stat-label">DIRTY</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--info);">7</div><div class="stat-label">IN PROG</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--a);">5</div><div class="stat-label">INSPECTED</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--warn);">2</div><div class="stat-label">OO/OS</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--muted);">3</div><div class="stat-label">DND</div></div>
+            </div>
+
+            <!-- Floor view -->
+            <div class="section-hdr">
+              <div class="section-title">Tầng 3 — Floor View</div>
+              <div class="section-link section-link-m" onclick="goScreen('m','m-floor')">Xem tất cả</div>
+            </div>
+            <div class="card" style="margin-bottom:14px;" onclick="goScreen('m','m-floor')">
+              <div class="floor-grid">
+                <div class="floor-room fr-cl"><span class="rn">301</span>CL</div>
+                <div class="floor-room fr-di"><span class="rn">302</span>DI</div>
+                <div class="floor-room fr-in"><span class="rn">303</span>IN</div>
+                <div class="floor-room fr-ip"><span class="rn">304</span>IP</div>
+                <div class="floor-room fr-cl"><span class="rn">305</span>CL</div>
+                <div class="floor-room fr-oo"><span class="rn">306</span>OO</div>
+                <div class="floor-room fr-di"><span class="rn">307</span>DI</div>
+                <div class="floor-room fr-cl"><span class="rn">308</span>CL</div>
+                <div class="floor-room fr-in"><span class="rn">309</span>IN</div>
+                <div class="floor-room fr-pu"><span class="rn">310</span>PU</div>
+              </div>
+            </div>
+
+            <!-- Attendants -->
+            <div class="section-hdr">
+              <div class="section-title">Nhân viên đang làm</div>
+              <div class="section-link section-link-m">Xem tất cả</div>
+            </div>
+            <div class="room-card" onclick="goScreen('m','m-attendant-detail')">
+              <div class="avatar avatar-a" style="width:40px;height:40px;flex-shrink:0;">NL</div>
+              <div class="room-info">
+                <div class="room-name">Nguyễn Thị Lan</div>
+                <div class="room-meta">Tầng 3–5 · 14/22 credits</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-so">Active</div>
+                <div style="font-size:10px;color:var(--muted);">5 phòng</div>
+              </div>
+            </div>
+            <div class="room-card">
+              <div class="avatar" style="width:40px;height:40px;background:#FEF3C7;color:#92400E;font-size:14px;font-weight:700;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;">MT</div>
+              <div class="room-info">
+                <div class="room-name">Minh Tuấn</div>
+                <div class="room-meta">Tầng 6–8 · Đang nghỉ giải lao</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-co">On Break</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav">
+            <div class="nav-item active-m" onclick="goScreen('m','m-home')"><div class="nav-icon">📊</div><div class="nav-txt">Dashboard</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-floor')"><div class="nav-icon">🗺️</div><div class="nav-txt">Floors</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-inspect')">
+              <div style="position:relative;display:inline-block;"><div class="nav-icon">🔎</div><div class="notif-dot"></div></div>
+              <div class="nav-txt">Inspect</div><div class="nav-dot"></div>
+            </div>
+            <div class="nav-item" onclick="goScreen('m','m-report')"><div class="nav-icon">📈</div><div class="nav-txt">Report</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- ── FLOOR VIEW ──────────────────── -->
+        <div class="screen" id="m-floor">
+          <div class="app-header">
+            <div class="back-btn back-btn-m" onclick="goBack('m','m-home')">← Dashboard</div>
+            <div class="header-name" style="margin-top:4px;">Floor View</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="pill-tabs">
+              <div class="pill active-m">Tầng 3</div>
+              <div class="pill">Tầng 4</div>
+              <div class="pill">Tầng 5</div>
+              <div class="pill">Tầng 6</div>
+            </div>
+            <!-- Legend -->
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+              <span style="font-size:9px;background:#DCFCE7;color:#166534;padding:3px 7px;border-radius:6px;font-weight:700;">CL Clean</span>
+              <span style="font-size:9px;background:#FEE2E2;color:#991B1B;padding:3px 7px;border-radius:6px;font-weight:700;">DI Dirty</span>
+              <span style="font-size:9px;background:#EDE9FE;color:#5B21B6;padding:3px 7px;border-radius:6px;font-weight:700;">IN In Prog</span>
+              <span style="font-size:9px;background:#DBEAFE;color:#1E40AF;padding:3px 7px;border-radius:6px;font-weight:700;">IP Inspected</span>
+              <span style="font-size:9px;background:#FEF3C7;color:#92400E;padding:3px 7px;border-radius:6px;font-weight:700;">OO Out Order</span>
+            </div>
+            <div class="floor-grid" style="grid-template-columns:repeat(5,1fr);">
+              <div class="floor-room fr-cl"><span class="rn">301</span>CL</div>
+              <div class="floor-room fr-di" onclick="goScreen('m','m-queue')"><span class="rn">302</span>DI</div>
+              <div class="floor-room fr-in"><span class="rn">303</span>IN</div>
+              <div class="floor-room fr-ip"><span class="rn">304</span>IP</div>
+              <div class="floor-room fr-cl"><span class="rn">305</span>CL</div>
+              <div class="floor-room fr-oo"><span class="rn">306</span>OO</div>
+              <div class="floor-room fr-di"><span class="rn">307</span>DI</div>
+              <div class="floor-room fr-cl"><span class="rn">308</span>CL</div>
+              <div class="floor-room fr-in"><span class="rn">309</span>IN</div>
+              <div class="floor-room fr-pu"><span class="rn">310</span>PU</div>
+              <div class="floor-room fr-cl"><span class="rn">311</span>CL</div>
+              <div class="floor-room fr-di"><span class="rn">312</span>DI</div>
+              <div class="floor-room fr-cl"><span class="rn">313</span>CL</div>
+              <div class="floor-room fr-in"><span class="rn">314</span>IN</div>
+              <div class="floor-room fr-cl"><span class="rn">315</span>CL</div>
+            </div>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('m','m-home')"><div class="nav-icon">📊</div><div class="nav-txt">Dashboard</div><div class="nav-dot"></div></div>
+            <div class="nav-item active-m"><div class="nav-icon">🗺️</div><div class="nav-txt">Floors</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-inspect')"><div class="nav-icon">🔎</div><div class="nav-txt">Inspect</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-report')"><div class="nav-icon">📈</div><div class="nav-txt">Report</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- ── QUEUE ROOMS ─────────────────── -->
+        <div class="screen" id="m-queue">
+          <div class="app-header">
+            <div class="back-btn back-btn-m" onclick="goBack('m','m-home')">← Dashboard</div>
+            <div class="header-name" style="margin-top:4px;">Queue Rooms</div>
+            <div class="header-greeting">3 khách đang chờ check-in</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="alert-banner warn"><span class="alert-icon">⏱️</span><div class="alert-text">Tap vào phòng để gán Rush Priority cho nhân viên phụ trách.</div></div>
+            <div class="sp8"></div>
+            <div class="room-card priority" onclick="openModal('modal-queue-m')">
+              <div class="room-num room-num-warn">302</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 302 · Deluxe</div>
+                <div class="room-meta">Khách Trần Văn B · Chờ từ 08:45</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-di" style="background:#FEE2E2;color:#B91C1C;">DI</div>
+                <div style="font-size:10px;color:var(--danger);font-weight:700;">54 phút</div>
+              </div>
+            </div>
+            <div class="room-card" onclick="openModal('modal-queue-m')">
+              <div class="room-num room-num-m">407</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 407 · Standard</div>
+                <div class="room-meta">Khách Lê Thị C · Chờ từ 09:10</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-co">DI</div>
+                <div style="font-size:10px;color:var(--muted);font-weight:700;">31 phút</div>
+              </div>
+            </div>
+            <div class="room-card" onclick="openModal('modal-queue-m')">
+              <div class="room-num room-num-m">512</div>
+              <div class="room-info">
+                <div class="room-name">Phòng 512 · Suite</div>
+                <div class="room-meta">Khách VIP · Chờ từ 09:30</div>
+              </div>
+              <div class="room-right">
+                <div class="badge badge-vip">VIP</div>
+                <div style="font-size:10px;color:var(--muted);font-weight:700;">11 phút</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── DISCREPANCY ─────────────────── -->
+        <div class="screen" id="m-discrepancy">
+          <div class="app-header">
+            <div class="back-btn back-btn-m" onclick="goBack('m','m-home')">← Dashboard</div>
+            <div class="header-name" style="margin-top:4px;">Discrepancy</div>
+            <div class="header-greeting" style="color:var(--danger);">1 sai lệch cần xử lý</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="card" style="border:1.5px solid var(--warn);margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                <div><div style="font-size:16px;font-weight:800;">Phòng 412</div><div style="font-size:11px;color:var(--muted);">Báo cáo bởi Nguyễn Thị Lan · 09:22</div></div>
+                <div class="badge badge-disc">SLEEP</div>
+              </div>
+              <div style="background:#FEF3C7;border-radius:8px;padding:10px;margin-bottom:12px;">
+                <div style="font-size:11px;font-weight:700;color:#92400E;margin-bottom:4px;">Mô tả sự cố</div>
+                <div style="font-size:12px;line-height:1.5;">FO báo phòng Vacant (khách đã checkout), nhưng HK vào thấy hành lý và dấu hiệu có người.</div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;font-size:12px;">
+                <div style="background:var(--bg);border-radius:8px;padding:8px;"><div style="font-weight:700;color:var(--muted);font-size:10px;">FO STATUS</div><div style="font-weight:700;color:var(--success);">Vacant ✓</div></div>
+                <div style="background:var(--bg);border-radius:8px;padding:8px;"><div style="font-weight:700;color:var(--muted);font-size:10px;">HK STATUS</div><div style="font-weight:700;color:var(--danger);">Occupied !</div></div>
+              </div>
+              <div class="btn-row">
+                <button class="btn-primary btn-outline" style="font-size:12px;padding:12px;" onclick="goBack('m','m-home')">Báo FO kiểm tra</button>
+                <button class="btn-primary btn-m" style="font-size:12px;padding:12px;" onclick="goBack('m','m-home')">Resolve ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── INSPECT ─────────────────────── -->
+        <div class="screen" id="m-inspect">
+          <div class="app-header">
+            <div class="header-name">Room Inspection</div>
+            <div class="header-greeting">4 phòng chờ kiểm tra</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="room-card vip" onclick="goScreen('m','m-inspect-detail')">
+              <div class="room-num room-num-m">302</div>
+              <div class="room-info"><div class="room-name">Phòng 302 · Deluxe</div><div class="room-meta">Clean · Nguyễn Thị Lan · 10:42</div></div>
+              <div class="badge badge-rush">⚡ Queue</div>
+            </div>
+            <div class="room-card" onclick="goScreen('m','m-inspect-detail')">
+              <div class="room-num room-num-m">401</div>
+              <div class="room-info"><div class="room-name">Phòng 401 · Standard</div><div class="room-meta">Clean · Minh Tuấn · 09:55</div></div>
+              <div class="badge badge-so">Chờ</div>
+            </div>
+            <div class="room-card" onclick="goScreen('m','m-inspect-detail')">
+              <div class="room-num room-num-m">512</div>
+              <div class="room-info"><div class="room-name">Phòng 512 · Suite VIP</div><div class="room-meta">Clean · Minh Tuấn · 10:10</div></div>
+              <div class="badge badge-vip">💎 VIP</div>
+            </div>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('m','m-home')"><div class="nav-icon">📊</div><div class="nav-txt">Dashboard</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-floor')"><div class="nav-icon">🗺️</div><div class="nav-txt">Floors</div><div class="nav-dot"></div></div>
+            <div class="nav-item active-m"><div class="nav-icon">🔎</div><div class="nav-txt">Inspect</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-report')"><div class="nav-icon">📈</div><div class="nav-txt">Report</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- ── INSPECT DETAIL ──────────────── -->
+        <div class="screen" id="m-inspect-detail">
+          <div class="app-header">
+            <div class="back-btn back-btn-m" onclick="goBack('m','m-inspect')">← Danh sách</div>
+            <div class="header-name" style="margin-top:4px;">Inspect Phòng 302</div>
+            <div class="header-greeting">Deluxe · Checkout</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="card" style="margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:12px;">Checklist kiểm tra</div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Giường được trải đúng chuẩn</span>
+                <div class="check-box checked-m">✓</div>
+              </div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Phòng tắm sạch, không có tóc</span>
+                <div class="check-box checked-m">✓</div>
+              </div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Amenities đầy đủ và đúng vị trí</span>
+                <div class="check-box"></div>
+              </div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Minibar kiểm tra & bổ sung</span>
+                <div class="check-box"></div>
+              </div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Không có đồ để quên của khách</span>
+                <div class="check-box checked-m">✓</div>
+              </div>
+              <div class="score-row" onclick="toggleCheck(this,'m')">
+                <span class="score-label">Mùi phòng dễ chịu</span>
+                <div class="check-box checked-m">✓</div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Đánh giá tổng thể</div>
+              <div class="score-stars" id="stars-m" style="gap:6px;">
+                <span class="star" onclick="rateStar(1)">⭐</span>
+                <span class="star" onclick="rateStar(2)">⭐</span>
+                <span class="star" onclick="rateStar(3)">⭐</span>
+                <span class="star" onclick="rateStar(4)">⭐</span>
+                <span class="star" onclick="rateStar(5)">☆</span>
+              </div>
+            </div>
+            <div class="input-group">
+              <div class="input-label">Ghi chú (nếu có vấn đề)</div>
+              <textarea class="input-field" rows="2" placeholder="Ví dụ: Thiếu amenities, sẽ nhắc nhân viên..." style="resize:none;"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary btn-danger" style="flex:1;" onclick="openModal('modal-reject-m')">✗ Reject</button>
+              <button class="btn-primary btn-m" style="flex:2;" onclick="goScreen('m','m-inspect')">✓ Approve → IP</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── ATTENDANT DETAIL ────────────── -->
+        <div class="screen" id="m-attendant-detail">
+          <div class="app-header">
+            <div class="back-btn back-btn-m" onclick="goBack('m','m-home')">← Dashboard</div>
+            <div class="header-name" style="margin-top:4px;">Nguyễn Thị Lan</div>
+            <div class="header-greeting">Room Attendant · Tầng 3–5</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div class="card" style="margin-bottom:12px;">
+              <div class="credit-bar-wrap">
+                <div class="credit-bar-top"><span class="credit-bar-label">CREDITS HÔM NAY</span><span class="credit-bar-val" style="color:var(--a)">14 / 22 pts (63%)</span></div>
+                <div class="credit-bar-track"><div class="credit-bar-fill" style="width:63%"></div></div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px;">
+                <div><div style="font-size:20px;font-weight:800;color:var(--a);">5</div><div style="font-size:10px;color:var(--muted);">Phòng xong</div></div>
+                <div><div style="font-size:20px;font-weight:800;color:var(--warn);">3</div><div style="font-size:10px;color:var(--muted);">Còn lại</div></div>
+                <div><div style="font-size:20px;font-weight:800;color:var(--muted);">1</div><div style="font-size:10px;color:var(--muted);">DND</div></div>
+              </div>
+            </div>
+            <div class="section-hdr"><div class="section-title">Task Sheet</div></div>
+            <div class="room-card">
+              <div class="room-num room-num-warn">302</div>
+              <div class="room-info"><div class="room-name">Phòng 302 · 3 credits</div><div class="room-meta">Checkout · Đang làm</div></div>
+              <div class="badge badge-rush">⚡</div>
+            </div>
+            <div class="room-card">
+              <div class="room-num room-num-done">401</div>
+              <div class="room-info"><div class="room-name">Phòng 401 · 3 credits</div><div class="room-meta">Checkout · Đã xong</div></div>
+              <div class="badge badge-done">✓</div>
+            </div>
+            <div class="room-card">
+              <div class="room-num room-num-a">305</div>
+              <div class="room-info"><div class="room-name">Phòng 305 · 2 credits</div><div class="room-meta">Stayover · Chưa làm</div></div>
+              <div class="badge badge-so">S/O</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── REPORT ──────────────────────── -->
+        <div class="screen" id="m-report">
+          <div class="app-header">
+            <div class="header-name">Báo cáo Ca</div>
+            <div class="header-greeting">Ca sáng · Hôm nay</div>
+          </div>
+          <div class="screen-content">
+            <div class="sp12"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+              <div class="stat-card">
+                <div class="stat-val" style="color:var(--m);">37</div>
+                <div class="stat-label">PHÒNG XONG</div>
+                <div class="stat-sub" style="color:var(--success);">↑ +3 so hôm qua</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val" style="color:var(--a);">4.7</div>
+                <div class="stat-label">INSPECT SCORE</div>
+                <div class="stat-sub" style="color:var(--success);">↑ Tốt hơn</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val">28'</div>
+                <div class="stat-label">TB/PHÒNG</div>
+                <div class="stat-sub" style="color:var(--muted);">Target: 30'</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val" style="color:var(--danger);">2</div>
+                <div class="stat-label">WORK ORDERS</div>
+                <div class="stat-sub" style="color:var(--warn);">1 Open</div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Năng suất nhân viên</div>
+              <div style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;font-weight:600;">Nguyễn Thị Lan</span><span style="font-size:12px;font-weight:700;color:var(--a);">14/22 pts</span></div>
+                <div class="credit-bar-track"><div class="credit-bar-fill" style="width:63%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;font-weight:600;">Minh Tuấn</span><span style="font-size:12px;font-weight:700;color:var(--m);">18/22 pts</span></div>
+                <div class="credit-bar-track"><div class="credit-bar-fill credit-bar-fill-m" style="width:81%"></div></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Facility Forecast – Ngày mai</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+                <div style="background:var(--bg);border-radius:8px;padding:8px;"><div style="font-size:18px;font-weight:800;color:var(--m);">78%</div><div style="font-size:9px;color:var(--muted);">Occupancy</div></div>
+                <div style="background:var(--bg);border-radius:8px;padding:8px;"><div style="font-size:18px;font-weight:800;">12</div><div style="font-size:9px;color:var(--muted);">C/O phòng</div></div>
+                <div style="background:var(--bg);border-radius:8px;padding:8px;"><div style="font-size:18px;font-weight:800;color:var(--a);">5</div><div style="font-size:9px;color:var(--muted);">Cần nhân viên</div></div>
+              </div>
+            </div>
+
+            <button class="btn-primary btn-m">Export PDF · Gửi HK Manager</button>
+          </div>
+          <div class="nav">
+            <div class="nav-item" onclick="goScreen('m','m-home')"><div class="nav-icon">📊</div><div class="nav-txt">Dashboard</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-floor')"><div class="nav-icon">🗺️</div><div class="nav-txt">Floors</div><div class="nav-dot"></div></div>
+            <div class="nav-item" onclick="goScreen('m','m-inspect')"><div class="nav-icon">🔎</div><div class="nav-txt">Inspect</div><div class="nav-dot"></div></div>
+            <div class="nav-item active-m"><div class="nav-icon">📈</div><div class="nav-txt">Report</div><div class="nav-dot"></div></div>
+          </div>
+        </div>
+
+      </div><!-- /screens-m -->
+
+      <!-- Modals for phone M -->
+      <div class="modal-overlay" id="modal-queue-m" onclick="closeModal('modal-queue-m')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">🔄 Queue Room 302</div>
+          <div class="modal-sub">Khách Trần Văn B chờ check-in 54 phút</div>
+          <div class="alert-banner warn" style="margin-bottom:14px;"><span class="alert-icon">👷</span><div class="alert-text">Phụ trách: Nguyễn Thị Lan · Đang làm phòng 303</div></div>
+          <button class="btn-primary btn-m" style="margin-bottom:8px;" onclick="closeModal('modal-queue-m')">⚡ Set Rush Priority cho Lan</button>
+          <button class="btn-primary btn-outline" onclick="closeModal('modal-queue-m')">Thông báo FO cập nhật</button>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="modal-reject-m" onclick="closeModal('modal-reject-m')">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-handle"></div>
+          <div class="modal-title">✗ Reject Phòng 302</div>
+          <div class="modal-sub">Nhân viên sẽ nhận thông báo làm lại</div>
+          <div class="input-group"><div class="input-label">Lý do reject</div><textarea class="input-field" rows="3" placeholder="Ví dụ: Phòng tắm chưa sạch, thiếu khăn..." style="resize:none;"></textarea></div>
+          <div class="btn-row">
+            <button class="btn-primary btn-outline" onclick="closeModal('modal-reject-m')">Huỷ</button>
+            <button class="btn-primary btn-danger" onclick="closeModal('modal-reject-m');goScreen('m','m-inspect')">Gửi Reject</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /phone M -->
+  </div>
+
+</div><!-- /phones-row -->
+
+<script>
+// ─── PIN STATE ───────────────────────────────
+const pins = { a: [], m: [] };
+
+function pinPress(role, n) {
+  if (pins[role].length >= 4) return;
+  pins[role].push(n);
+  updatePinDots(role);
+}
+
+function pinDel(role) {
+  pins[role].pop();
+  updatePinDots(role);
+}
+
+function updatePinDots(role) {
+  const prefix = role === 'a' ? 'pd' : 'mpd';
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById(prefix + i);
+    dot.classList.toggle('filled', i <= pins[role].length);
+  }
+}
+
+function doLogin(role) {
+  goScreen(role, role === 'a' ? 'a-home' : 'm-home');
+}
+
+// ─── SCREEN NAV ─────────────────────────────
+const history = { a: [], m: [] };
+
+function goScreen(role, screenId) {
+  const container = document.getElementById('screens-' + role);
+  const current = container.querySelector('.screen.active');
+  const next = document.getElementById(screenId);
+  if (!next || current === next) return;
+
+  history[role].push(current.id);
+  current.classList.remove('active');
+  next.classList.add('active', 'slide-in');
+  setTimeout(() => next.classList.remove('slide-in'), 300);
+}
+
+function goBack(role, screenId) {
+  const container = document.getElementById('screens-' + role);
+  const current = container.querySelector('.screen.active');
+  const target = document.getElementById(screenId);
+  if (!target || current === target) return;
+
+  current.classList.remove('active');
+  target.classList.add('active', 'slide-back-in');
+  setTimeout(() => target.classList.remove('slide-back-in'), 300);
+  history[role].pop();
+}
+
+// ─── MODAL ──────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── CHECKLIST ──────────────────────────────
+function toggleCheck(item, role) {
+  const box = item.querySelector('.check-box');
+  const txt = item.querySelector('.check-text');
+  const cls = role === 'a' ? 'checked-a' : 'checked-m';
+  box.classList.toggle(cls);
+  if (box.classList.contains(cls)) {
+    box.textContent = '✓';
+    txt.classList.add('done');
+  } else {
+    box.textContent = '';
+    txt.classList.remove('done');
+  }
+}
+
+// ─── SELECT STATUS ───────────────────────────
+function selectStatus(card) {
+  document.querySelectorAll('#a-mark-done .card').forEach(c => c.style.border = '1.5px solid transparent');
+  card.style.border = '2px solid var(--a)';
+}
+
+function selectDefect(card) {
+  document.querySelectorAll('#a-report-defect .card').forEach(c => c.style.border = '1.5px solid transparent');
+  card.style.border = '2px solid var(--m)';
+}
+
+// ─── STAR RATING ────────────────────────────
+function rateStar(n) {
+  const stars = document.querySelectorAll('#stars-m .star');
+  stars.forEach((s, i) => s.textContent = i < n ? '⭐' : '☆');
+}
+
+// ─── QTY CHANGE ─────────────────────────────
+function changeQty(btn, delta) {
+  const span = btn.parentElement.querySelector('.qty');
+  let val = parseInt(span.textContent) + delta;
+  if (val < 0) val = 0;
+  span.textContent = val;
+}
+</script>
+</body>
+</html>
